@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="fa">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>سیستم دکان حرفه‌ای</title>
+<style>
+body{font-family:sans-serif;background:linear-gradient(135deg,#eef2f3,#dfe9f3);margin:0;padding:15px}
+.container{max-width:1100px;margin:auto;background:white;padding:15px;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,.1)}
+input,button{padding:10px;margin:5px;border-radius:8px;border:1px solid #ccc}
+button{background:#2563eb;color:white;border:none;cursor:pointer}
+button:hover{background:#1e40af}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #ddd;padding:6px;text-align:center;font-size:14px}
+.hidden{display:none}
+.topbar{display:flex;justify-content:space-between;align-items:center}
+.tabs button{margin:3px}
+.card{background:#f8fafc;padding:10px;border-radius:10px;margin:10px 0}
+.small{font-size:12px;color:#666}
+</style>
+</head>
+<body><div class="container"><h2>سیستم دکان پیشرفته</h2><!-- LOGIN --><div id="loginBox">
+  <h3>داخل شدن</h3>
+  <input id="user" placeholder="نام کاربری" />
+  <input id="pass" type="password" placeholder="رمز" />
+  <button onclick="login()">ورود</button>
+  <p id="msg"></p>
+</div><!-- APP --><div id="app" class="hidden"><div class="topbar">
+  <h3 id="roleTitle"></h3>
+  <div>
+    <button onclick="logout()">خروج</button>
+    <button onclick="changePass()">تغیر رمز</button>
+  </div>
+</div><div class="card">
+  <b>ماه جاری:</b> <span id="currentMonth"></span>
+</div><div class="tabs">
+  <button onclick="viewMonth(currentMonthKey)">ماه جاری</button>
+  <button onclick="viewHistory()">تاریخچه</button>
+</div><h3>ثبت فروش</h3>
+<input id="gname" placeholder="نام جنس" />
+<input id="buy" placeholder="قیمت خرید" />
+<input id="sell" placeholder="قیمت فروش" />
+<button onclick="addSale()">ثبت</button><table>
+<tr><th>کود</th><th>جنس</th><th>خرید</th><th>فروش</th><th>مفاد</th><th>عمل</th></tr>
+<tbody id="sales"></tbody>
+</table><h3>مصارف</h3>
+<input id="type" placeholder="نوع مصرف" />
+<input id="cost" placeholder="قیمت" />
+<button onclick="addExpense()">ثبت</button><table>
+<tr><th>کود</th><th>نوع</th><th>قیمت</th><th>عمل</th></tr>
+<tbody id="expenses"></tbody>
+</table></div>
+</div><script>
+let role="";
+let sales=JSON.parse(localStorage.getItem("sales")||"[]");
+let expenses=JSON.parse(localStorage.getItem("expenses")||"[]");
+let currentMonthKey=getMonthKey();
+
+currentMonth.innerText=currentMonthKey;
+
+function getMonthKey(){
+let d=new Date();
+return d.getFullYear()+"-"+(d.getMonth()+1);
+}
+
+function save(){
+localStorage.setItem("sales",JSON.stringify(sales));
+localStorage.setItem("expenses",JSON.stringify(expenses));
+}
+
+function login(){
+let u=user.value,p=pass.value;
+if(u=="boss"&&p=="123"){role="admin";}
+else if(u=="seller"&&p=="123"){role="seller";}
+else{msg.innerText="خطا";return;}
+loginBox.classList.add("hidden");app.classList.remove("hidden");roleTitle.innerText=role=="admin"?"ریس":"فروشنده";render();}
+
+function logout(){location.reload();}
+
+function addSale(){
+let obj={
+code:Date.now(),
+month:currentMonthKey,
+name:gname.value,
+buy:+buy.value,
+sell:+sell.value
+};
+obj.profit=obj.sell-obj.buy;
+sales.push(obj);
+clearInputs();save();render();}
+
+function addExpense(){
+if(role!="admin")return;
+expenses.push({
+code:Date.now(),
+month:currentMonthKey,
+type:type.value,
+cost:+cost.value
+});
+clearInputs();save();render();}
+
+function clearInputs(){
+gname.value="";buy.value="";sell.value="";type.value="";cost.value="";
+}
+
+function render(){
+let shtml="",ehtml="";
+let tp=0,te=0;
+
+sales.filter(x=>x.month==currentMonthKey).forEach((x,i)=>{
+if(x.month==currentMonthKey){tp+=x.profit;}
+shtml+=`<tr><td>${x.code}</td><td>${x.name}</td><td>${x.buy}</td><td>${x.sell}</td><td>${x.profit}</td><td>${role=='admin'?'<button onclick="delS('+x.code+')">حذف</button>':'-'}</td></tr>`;
+});
+
+expenses.filter(x=>x.month==currentMonthKey).forEach((x)=>{
+te+=x.cost;
+ehtml+=`<tr><td>${x.code}</td><td>${x.type}</td><td>${x.cost}</td><td>${role=='admin'?'<button onclick="delE('+x.code+')">حذف</button>':'-'}</td></tr>`;
+});
+
+sales.innerHTML=shtml;
+expenses.innerHTML=ehtml;
+}
+
+function delS(code){if(role!="admin")return;sales=sales.filter(x=>x.code!=code);save();render();}
+function delE(code){if(role!="admin")return;expenses=expenses.filter(x=>x.code!=code);save();render();}
+
+function viewMonth(m){currentMonthKey=m;currentMonth.innerText=m;render();}
+
+function viewHistory(){
+alert("برای نسخه کامل تاریخچه ماهانه باید سیستم دیتابیس آنلاین وصل شود");
+}
+
+function changePass(){
+if(role!="admin")return;
+let np=prompt("رمز جدید");
+if(np){localStorage.setItem("pass",np);alert("تغیر شد");}
+}
+</script></body>
+</html>
